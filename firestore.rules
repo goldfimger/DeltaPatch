@@ -1,0 +1,140 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidChannelStatus(status) {
+      return status in ['IDLE', 'AVAILABLE', 'PATCHING', 'UPDATED', 'ERROR'];
+    }
+
+    function isValidUpdateChannel(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.packageName is string && data.packageName.size() >= 3 && data.packageName.size() <= 180 &&
+             data.appLabel is string && data.appLabel.size() >= 1 && data.appLabel.size() <= 100 &&
+             data.manifestUrl is string && data.manifestUrl.size() <= 500 &&
+             data.githubRepo is string && data.githubRepo.size() <= 160 &&
+             data.autoBackground is bool &&
+             data.preferRootSilent is bool &&
+             data.lastInstalledVersionCode is int && data.lastInstalledVersionCode >= 0 &&
+             data.latestVersionCode is int && data.latestVersionCode >= 0 &&
+             data.lastDeltaSavedBytes is int && data.lastDeltaSavedBytes >= 0 &&
+             data.status is string && isValidChannelStatus(data.status) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidInstallMode(mode) {
+      return mode in ['ROOT_SILENT', 'SESSION_STREAM', 'LOCAL_DPATCH'];
+    }
+
+    function isValidOutcome(outcome) {
+      return outcome in ['SUCCESS', 'PENDING_USER', 'FAILED'];
+    }
+
+    function isValidPatchLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.packageName is string && data.packageName.size() >= 3 && data.packageName.size() <= 180 &&
+             data.appLabel is string && data.appLabel.size() >= 1 && data.appLabel.size() <= 100 &&
+             data.fromVersionCode is int && data.fromVersionCode >= 0 &&
+             data.toVersionCode is int && data.toVersionCode >= 0 &&
+             data.deltaBytes is int && data.deltaBytes >= 0 &&
+             data.fullApkBytes is int && data.fullApkBytes >= 0 &&
+             data.savedBytes is int && data.savedBytes >= 0 &&
+             data.installMode is string && isValidInstallMode(data.installMode) &&
+             data.outcome is string && isValidOutcome(data.outcome) &&
+             data.note is string && data.note.size() <= 300 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/channels/{channelId} {
+      allow get: if isOwner(userId) && isValidId(channelId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(channelId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'packageName', 'appLabel', 'manifestUrl', 'githubRepo',
+                         'autoBackground', 'preferRootSilent', 'lastInstalledVersionCode',
+                         'latestVersionCode', 'lastDeltaSavedBytes', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'packageName', 'appLabel', 'manifestUrl', 'githubRepo',
+                         'autoBackground', 'preferRootSilent', 'lastInstalledVersionCode',
+                         'latestVersionCode', 'lastDeltaSavedBytes', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUpdateChannel(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(channelId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().packageName == existing().packageName &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUpdateChannel(incoming(), userId) &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'appLabel', 'manifestUrl', 'githubRepo', 'autoBackground',
+                           'preferRootSilent', 'lastInstalledVersionCode', 'latestVersionCode',
+                           'lastDeltaSavedBytes', 'status', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(channelId);
+    }
+
+    match /users/{userId}/patchLogs/{logId} {
+      allow get: if isOwner(userId) && isValidId(logId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(logId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'packageName', 'appLabel', 'fromVersionCode', 'toVersionCode',
+                         'deltaBytes', 'fullApkBytes', 'savedBytes', 'installMode', 'outcome',
+                         'note', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'packageName', 'appLabel', 'fromVersionCode', 'toVersionCode',
+                         'deltaBytes', 'fullApkBytes', 'savedBytes', 'installMode', 'outcome',
+                         'note', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPatchLog(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(logId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidPatchLog(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'outcome', 'note', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(logId);
+    }
+  }
+}

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-deltapat-273f2d42-b26e-4207-91b6-019ea06b2ad2</string>
+    <string name="recaptcha_site_key" translatable="false">6LcKakouAAAAAC1w2GUNfXpuXwXFThgDkMU2s7XT</string>
+</resources>

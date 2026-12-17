@@ -1,0 +1,173 @@
+{
+  "entities": {
+    "UpdateChannel": {
+      "title": "UpdateChannel",
+      "description": "User-tracked application delta update channel and sync configuration.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID matching request.auth.uid."
+        },
+        "packageName": {
+          "type": "string",
+          "description": "Android application package identifier."
+        },
+        "appLabel": {
+          "type": "string",
+          "description": "Human-readable display name of the tracked application."
+        },
+        "manifestUrl": {
+          "type": "string",
+          "description": "HTTPS endpoint or release feed URL for delta patch manifests."
+        },
+        "githubRepo": {
+          "type": "string",
+          "description": "Optional owner/repo slug for GitHub Releases integration."
+        },
+        "autoBackground": {
+          "type": "boolean",
+          "description": "Whether background delta sync is enabled for this app."
+        },
+        "preferRootSilent": {
+          "type": "boolean",
+          "description": "Whether to use root pm install-commit when root is available."
+        },
+        "lastInstalledVersionCode": {
+          "type": "integer",
+          "description": "Last recorded installed versionCode."
+        },
+        "latestVersionCode": {
+          "type": "integer",
+          "description": "Latest remote versionCode observed."
+        },
+        "lastDeltaSavedBytes": {
+          "type": "integer",
+          "description": "Bytes saved on the most recent delta patch."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["IDLE", "AVAILABLE", "PATCHING", "UPDATED", "ERROR"],
+          "description": "Current synchronization status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "packageName",
+        "appLabel",
+        "manifestUrl",
+        "githubRepo",
+        "autoBackground",
+        "preferRootSilent",
+        "lastInstalledVersionCode",
+        "latestVersionCode",
+        "lastDeltaSavedBytes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PatchLog": {
+      "title": "PatchLog",
+      "description": "Execution log for a delta update and storage savings telemetry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID matching request.auth.uid."
+        },
+        "packageName": {
+          "type": "string",
+          "description": "Target Android package name."
+        },
+        "appLabel": {
+          "type": "string",
+          "description": "Target application label."
+        },
+        "fromVersionCode": {
+          "type": "integer",
+          "description": "Installed versionCode before delta patch."
+        },
+        "toVersionCode": {
+          "type": "integer",
+          "description": "Target versionCode after delta patch."
+        },
+        "deltaBytes": {
+          "type": "integer",
+          "description": "Size in bytes of the delta patch payload."
+        },
+        "fullApkBytes": {
+          "type": "integer",
+          "description": "Full reconstructed APK size in bytes."
+        },
+        "savedBytes": {
+          "type": "integer",
+          "description": "Bandwidth and storage bytes saved by delta patching."
+        },
+        "installMode": {
+          "type": "string",
+          "enum": ["ROOT_SILENT", "SESSION_STREAM", "LOCAL_DPATCH"],
+          "description": "Installer mode used for applying the patch."
+        },
+        "outcome": {
+          "type": "string",
+          "enum": ["SUCCESS", "PENDING_USER", "FAILED"],
+          "description": "Result of the patch installation attempt."
+        },
+        "note": {
+          "type": "string",
+          "description": "Concise diagnostic summary or checksum note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when logged (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "packageName",
+        "appLabel",
+        "fromVersionCode",
+        "toVersionCode",
+        "deltaBytes",
+        "fullApkBytes",
+        "savedBytes",
+        "installMode",
+        "outcome",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/channels/{channelId}": {
+      "schema": {
+        "$ref": "#/entities/UpdateChannel"
+      },
+      "description": "Per-user tracked application delta channels."
+    },
+    "/users/{userId}/patchLogs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/PatchLog"
+      },
+      "description": "Per-user delta patch execution logs."
+    }
+  }
+}

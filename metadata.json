@@ -1,0 +1,6 @@
+{
+  "name": "DeltaPatch",
+  "description": "Aplikasi delta update APK hemat penyimpanan dengan background worker, dukungan root opsional, login Google, dan skrip build GitHub Actions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
