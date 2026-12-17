@@ -47,9 +47,26 @@ jobs:
           cache-read-only: ${{ github.event_name == 'pull_request' }}
 
       - name: Decode google-services.json (if stored in Secrets)
-        if: ${{ secrets.GOOGLE_SERVICES_JSON_B64 != '' }}
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
         run: |
-          echo "${{ secrets.GOOGLE_SERVICES_JSON_B64 }}" | base64 -d > app/google-services.json
+          if [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
+            echo "$GOOGLE_SERVICES_JSON_B64" | base64 -d > app/google-services.json
+          fi
+
+      - name: Ensure CI debug keystore exists
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
 
       - name: Grant execute permission for Gradle wrapper
         run: chmod +x ./gradlew
@@ -62,10 +79,15 @@ jobs:
 
       - name: Decode Release Keystore (if configured)
         id: keystore
-        if: ${{ secrets.ANDROID_KEYSTORE_B64 != '' }}
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
         run: |
-          echo "${{ secrets.ANDROID_KEYSTORE_B64 }}" | base64 -d > my-upload-key.jks
-          echo "has_keystore=true" >> "$GITHUB_OUTPUT"
+          if [ -n "$ANDROID_KEYSTORE_B64" ]; then
+            echo "$ANDROID_KEYSTORE_B64" | base64 -d > my-upload-key.jks
+            echo "has_keystore=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_keystore=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Build Signed Release APK
         if: steps.keystore.outputs.has_keystore == 'true'
@@ -79,8 +101,10 @@ jobs:
         if: always()
         run: |
           mkdir -p dist
-          find app/build/outputs/apk -name "*.apk" -exec cp {} dist/ \;
-          cd dist && sha256sum *.apk > SHA256SUMS.txt || true
+          find app/build/outputs/apk -name "*.apk" -exec cp {} dist/ \; || true
+          if ls dist/*.apk 1> /dev/null 2>&1; then
+            (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          fi
 
       - name: Upload Build Artifacts
         uses: actions/upload-artifact@v4
@@ -88,6 +112,7 @@ jobs:
           name: deltapatch-apks-${{ github.run_number }}
           path: dist/
           retention-days: 14
+          if-no-files-found: ignore
 
       - name: Publish GitHub Release on Tag
         if: startsWith(github.ref, 'refs/tags/v')
