@@ -74,7 +74,7 @@
 
 ## Build di GitHub Actions
 
-Workflow `.github/workflows/android-ci.yml` menggunakan versi aksi GitHub terbaru (`actions/checkout@v4`, `actions/setup-java@v4` dengan JDK 21 Temurin, `android-actions/setup-android@v3`, `gradle/actions/setup-gradle@v4`, `actions/upload-artifact@v4`, dan `softprops/action-gh-release@v2`).
+Workflow `.github/workflows/android-ci.yml` menggunakan versi aksi GitHub terbaru (`actions/checkout@v4`, `actions/setup-java@v4` dengan JDK 21 Temurin, Android SDK bawaan `ubuntu-latest` + `cmdline-tools/latest`, `gradle/actions/setup-gradle@v4`, `actions/upload-artifact@v4`, dan `softprops/action-gh-release@v2`).
 
 ### Konfigurasi GitHub Secrets (Opsional untuk Release & Firebase)
 
