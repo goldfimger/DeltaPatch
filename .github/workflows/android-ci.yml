@@ -47,12 +47,15 @@ jobs:
           gradle-version: '9.3.1'
           cache-read-only: ${{ github.event_name == 'pull_request' }}
 
-      - name: Decode google-services.json (if stored in Secrets)
+      - name: Decode or stub google-services.json
         env:
           GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
         run: |
           if [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
             echo "$GOOGLE_SERVICES_JSON_B64" | base64 -d > app/google-services.json
+          elif [ ! -f app/google-services.json ]; then
+            echo "::warning::app/google-services.json not found and GOOGLE_SERVICES_JSON_B64 secret is empty. Generating CI stub so compilation succeeds; set GOOGLE_SERVICES_JSON_B64 for live Firebase."
+            printf '%s\n' '{"project_info":{"project_number":"000000000000","project_id":"ci-placeholder-project"},"client":[{"client_info":{"mobilesdk_app_id":"1:000000000000:android:0000000000000000","android_client_info":{"package_name":"com.aistudio.deltapatch.kxpzqm"}},"oauth_client":[{"client_id":"000000000000-ciplaceholder.apps.googleusercontent.com","client_type":3}],"api_key":[{"current_key":"CI_PLACEHOLDER_KEY"}]}],"configuration_version":"1"}' > app/google-services.json
           fi
 
       - name: Ensure CI debug keystore exists
